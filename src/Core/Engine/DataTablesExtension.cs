@@ -74,6 +74,14 @@ namespace Massena.DataTables.Query.Extensions
             };
         }
 
+        /// <summary>
+        /// Aplica a ordenação à query com base nos parâmetros do <see cref="VueDataTablesQuery"/>.
+        /// Utiliza expressões LINQ dinâmicas para construir as cláusulas OrderBy/ThenBy.
+        /// </summary>
+        /// <typeparam name="T">Tipo dos elementos da query.</typeparam>
+        /// <param name="source">Query não materializada sobre a qual a ordenação será aplicada.</param>
+        /// <param name="query">Parâmetros do Vue DataTable contendo as colunas e direções de ordenação.</param>
+        /// <returns>A query com a ordenação aplicada, ou a query original se não houver colunas de ordenação válidas.</returns>
         private static IQueryable<T> TryApplyOrder<T>(this IQueryable<T> source, VueDataTablesQuery query)
         {
             int count = 0;
@@ -137,6 +145,15 @@ namespace Massena.DataTables.Query.Extensions
         //     return source;
         // }
 
+        /// <summary>
+        /// Aplica filtros de busca por coluna à query com base nos cabeçalhos do <see cref="VueDataTablesQuery"/>.
+        /// Cada <see cref="VueDataTablesQuery.Header"/> com valor de filtro não vazio gera uma cláusula Where AND.
+        /// Para propriedades do tipo <see langword="string"/>, utiliza <c>Contains</c>; para outros tipos, converte e compara por igualdade.
+        /// </summary>
+        /// <typeparam name="T">Tipo dos elementos da query.</typeparam>
+        /// <param name="source">Query não materializada sobre a qual o filtro será aplicado.</param>
+        /// <param name="query">Parâmetros do Vue DataTable contendo os cabeçalhos com filtros a aplicar.</param>
+        /// <returns>A query com os filtros de busca aplicados, ou a query original se não houver filtros válidos.</returns>
         private static IQueryable<T> TryApplySearch<T>(this IQueryable<T> source, VueDataTablesQuery query)
         {
             if (query?.Headers?.Where(x => !string.IsNullOrEmpty(x.Value) && !string.IsNullOrEmpty(x.Filter)).Any() == true)
@@ -240,6 +257,15 @@ namespace Massena.DataTables.Query.Extensions
             };
         }
 
+        /// <summary>
+        /// Aplica a ordenação à query com base nos parâmetros do <see cref="DataTablesQuery"/>.
+        /// Utiliza expressões LINQ dinâmicas para construir as cláusulas OrderBy/ThenBy a partir
+        /// das especificações de coluna e direção presentes em <see cref="DataTablesQuery.Order"/>.
+        /// </summary>
+        /// <typeparam name="T">Tipo dos elementos da query.</typeparam>
+        /// <param name="source">Query não materializada sobre a qual a ordenação será aplicada.</param>
+        /// <param name="query">Parâmetros do DataTables.net contendo as colunas e direções de ordenação.</param>
+        /// <returns>A query com a ordenação aplicada, ou a query original se não houver ordens definidas.</returns>
         private static IQueryable<T> TryApplyOrder<T>(this IQueryable<T> source, DataTablesQuery query)
         {
             int count = 0;
@@ -276,6 +302,16 @@ namespace Massena.DataTables.Query.Extensions
             return source;
         }
 
+        /// <summary>
+        /// Aplica filtros de coluna personalizados à query com base na lista <see cref="DataTablesQuery.Filters"/>.
+        /// Cada filtro gera uma cláusula Where AND que restringe os resultados ao valor informado.
+        /// Para propriedades do tipo <see langword="string"/>, utiliza <c>Contains</c>; para outros tipos, converte e compara por igualdade.
+        /// Erros de conversão ou reflexão são silenciados e o filtro é ignorado.
+        /// </summary>
+        /// <typeparam name="T">Tipo dos elementos da query.</typeparam>
+        /// <param name="source">Query não materializada sobre a qual os filtros serão aplicados.</param>
+        /// <param name="query">Parâmetros do DataTables.net contendo a lista de filtros customizados.</param>
+        /// <returns>A query com os filtros aplicados, ou a query original se não houver filtros.</returns>
         private static IQueryable<T> TryApplyFilter<T>(this IQueryable<T> source, DataTablesQuery query)
         {
             if (query.Filters != null && query.Filters.Any())
@@ -303,6 +339,16 @@ namespace Massena.DataTables.Query.Extensions
             return source;
         }
 
+        /// <summary>
+        /// Aplica filtros de busca por coluna à query com base nas colunas do <see cref="DataTablesQuery"/>.
+        /// Apenas colunas com valor de busca não vazio e campo <c>Data</c> definido são consideradas.
+        /// Para propriedades do tipo <see langword="string"/>, utiliza <c>Contains</c>; para outros tipos, converte e compara por igualdade.
+        /// Múltiplos predicados sobre a mesma coluna são combinados com OR.
+        /// </summary>
+        /// <typeparam name="T">Tipo dos elementos da query.</typeparam>
+        /// <param name="source">Query não materializada sobre a qual o filtro de busca será aplicado.</param>
+        /// <param name="query">Parâmetros do DataTables.net contendo as colunas com valores de busca.</param>
+        /// <returns>A query com os filtros de busca aplicados, ou a query original se não houver filtros válidos.</returns>
         private static IQueryable<T> TryApplySearch<T>(this IQueryable<T> source, DataTablesQuery query)
         {
             if (query.Columns != null && query.Columns.Any())
@@ -394,6 +440,16 @@ namespace Massena.DataTables.Query.Extensions
             return (IQueryable<T>)genericMethod.Invoke(genericMethod, new object[] { source, whereClause });
         }
 
+        /// <summary>
+        /// Combina múltiplas expressões de predicado com o operador lógico OR e aplica o resultado
+        /// como uma cláusula Where na query via <see cref="InvokeQueryBuilder{T}"/>.
+        /// Se a lista de expressões estiver vazia ou nula, a query é retornada sem alteração.
+        /// </summary>
+        /// <typeparam name="T">Tipo dos elementos da query.</typeparam>
+        /// <param name="source">Query não materializada sobre a qual o filtro será aplicado.</param>
+        /// <param name="expressions">Lista de expressões booleanas a serem combinadas com OR.</param>
+        /// <param name="parameter">Parâmetro da expressão lambda (<c>x =></c>) compartilhado entre os predicados.</param>
+        /// <returns>A query com o predicado OR aplicado, ou a query original em caso de lista vazia ou exceção.</returns>
         private static IQueryable<T> BuildWhereOrQuery<T>(this IQueryable<T> source, IEnumerable<Expression> expressions, ParameterExpression parameter)
         {
             try
@@ -418,6 +474,16 @@ namespace Massena.DataTables.Query.Extensions
             return source;
         }
 
+        /// <summary>
+        /// Constrói um predicado para uma única propriedade e valor, e o aplica à query como uma
+        /// cláusula Where AND via <see cref="InvokeQueryBuilder{T}"/>.
+        /// Utilizado para aplicar filtros individuais de coluna.
+        /// </summary>
+        /// <typeparam name="T">Tipo dos elementos da query.</typeparam>
+        /// <param name="source">Query não materializada sobre a qual o filtro será aplicado.</param>
+        /// <param name="property">Metadados da propriedade a ser filtrada via reflexão.</param>
+        /// <param name="value">Valor em string a ser utilizado como critério de filtro.</param>
+        /// <returns>A query com o filtro AND aplicado, ou a query original em caso de exceção.</returns>
         private static IQueryable<T> BuildWhereAndQuery<T>(this IQueryable<T> source, PropertyInfo property, string value)
         {
             try
@@ -436,6 +502,18 @@ namespace Massena.DataTables.Query.Extensions
             return source;
         }
 
+        /// <summary>
+        /// Constrói uma expressão de predicado para filtrar uma propriedade pelo valor fornecido.
+        /// Para propriedades do tipo <see langword="string"/>, gera uma chamada ao método <c>String.Contains</c>.
+        /// Para outros tipos, tenta converter o valor via <see cref="TypeDescriptor"/> e gera uma comparação por igualdade.
+        /// </summary>
+        /// <param name="selector">Expressão que acessa a propriedade no objeto (ex.: <c>x.Name</c>).</param>
+        /// <param name="property">Metadados da propriedade, utilizado para identificar o tipo.</param>
+        /// <param name="queryValue">Valor em string a ser comparado ou buscado.</param>
+        /// <returns>
+        /// Uma expressão de predicado booleana, ou <see langword="null"/> se não for possível construir o predicado
+        /// (ex.: falha na conversão do tipo).
+        /// </returns>
         private static Expression BuildPredicate(this Expression selector, PropertyInfo property, string queryValue)
         {
             if (property.PropertyType == typeof(string))
@@ -448,6 +526,18 @@ namespace Massena.DataTables.Query.Extensions
                 return TryConvertQueryValue(property, selector, queryValue);
         }
 
+        /// <summary>
+        /// Tenta converter um valor em string para o tipo da propriedade informada e constrói
+        /// uma expressão de igualdade entre o seletor da propriedade e o valor convertido.
+        /// Utiliza <see cref="TypeDescriptor.GetConverter(Type)"/> para a conversão.
+        /// </summary>
+        /// <param name="property">Metadados da propriedade cujo tipo será usado na conversão.</param>
+        /// <param name="selector">Expressão que acessa a propriedade no objeto.</param>
+        /// <param name="queryValue">Valor em string a ser convertido e comparado.</param>
+        /// <returns>
+        /// Uma expressão de igualdade (<c>x.Prop == value</c>), ou <see langword="null"/> se a conversão falhar
+        /// ou se não houver conversor disponível para o tipo.
+        /// </returns>
         private static Expression TryConvertQueryValue(PropertyInfo property, Expression selector, string queryValue)
         {
             var converter = TypeDescriptor.GetConverter(property.PropertyType);

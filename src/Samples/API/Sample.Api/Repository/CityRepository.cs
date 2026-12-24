@@ -11,19 +11,31 @@ namespace Sample.Api.Repository
     /// </summary>
     public class CityRepository : ICityRepository
     {
+        /// <inheritdoc/>
         public City GetCityByName(string name)
         {
             return Cities.Where(x => x.Name == name).FirstOrDefault();
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// A comparação com a UF é feita convertendo o parâmetro para maiúsculas via
+        /// <see cref="string.ToUpperInvariant"/>, garantindo consistência com os dados armazenados.
+        /// </remarks>
         public IQueryable<City> GetCities(string uf)
         {
             return Cities.Where(x => x.UF == uf.ToUpperInvariant()).AsQueryable();
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// Obtém a query base via <see cref="GetCities"/> e aplica os filtros, ordenação e paginação
+        /// do DataTables.net utilizando o método de extensão
+        /// <see cref="QueryableExtensions.FilterDataTable{TQueryDataType, TResponse}(IQueryable{TQueryDataType}, DataTablesQuery)"/>.
+        /// A query é materializada apenas após a aplicação de todos os filtros, otimizando o desempenho.
+        /// </remarks>
         public DataTablesResponse<City> GetCitiesFiltered(ListCitiesByStateQuery query)
         {
-
             return GetCities(query.UF).FilterDataTable<City, DataTablesResponse<City>>(query);
         }
 
